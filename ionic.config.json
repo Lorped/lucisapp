@@ -1,0 +1,7 @@
+{
+  "name": "lucisapp",
+  "integrations": {
+    "capacitor": {}
+  },
+  "type": "angular-standalone"
+}
