@@ -31,6 +31,40 @@ HttpOnly, SameSite Strict e Secure su HTTPS. Le API future devono verificare
 autenticazione e stato dell'evento sul server, indipendentemente dal controllo
 di navigazione nell'app.
 
+### Lettura barcode
+
+`GET /lucisapp-api/barcode.php?id_scheda=1&barcode=123456789012` richiede la
+sessione autenticata della scheda indicata e un evento attivo. Il barcode va
+trasmesso come stringa, conservando eventuali zeri iniziali. La risposta JSON
+contiene `nomeoggetto`, `descrizione` e, per gli oggetti riconosciuti,
+`esito`: una lista di coppie `motivo` (nome del campo o della lista) e
+`descrizione` (testo dell'opzione) per le condizioni soddisfatte. I campi
+`domanda`, `r1`, `r2`, `enigma`, `soluzione` e `premio` sono inclusi quando
+valorizzati. Per barcode sconosciuti o oggetti di altri eventi, `nomeoggetto`
+è `Errore` e `descrizione` spiega il problema.
+
+Per abilitare la scheda Analizza, eseguire una sola volta sul database LUCIS lo
+script [`migrations/20261226_storico_scansioni.sql`](migrations/20261226_storico_scansioni.sql)
+con un utente autorizzato a creare tabelle e chiavi esterne. PHP deve avere
+l'estensione `mbstring`. Lo script non viene eseguito automaticamente.
+
+La scheda Analizza usa la fotocamera e legge codici QR contenenti il barcode
+numerico. La fotocamera richiede un contesto sicuro (HTTPS o localhost) e il
+permesso dell'utente. Le scansioni riconosciute vengono registrate tramite
+`POST /lucisapp-api/barcode.php` con JSON `id_scheda` e `barcode`; la GET
+precedente è di sola lettura. Lo storico è disponibile con
+`GET /lucisapp-api/scansioni.php`. Per un enigma, una POST allo stesso endpoint
+con `barcode` e `risposta` verifica la soluzione sul server e registra il
+premio nello storico. Lo storico mantiene una voce per scheda e oggetto:
+la nuova scansione aggiorna le opzioni, conservando la prima data e l'eventuale
+enigma risolto. Dopo dieci risposte errate la finestra si chiude; una nuova
+scansione riavvia i tentativi, come in ICU. Non vengono inviati messaggi al master.
+
+Il servizio Angular `BarcodeService.scan(barcode)` accetta il barcode numerico
+come stringa e usa la scheda della sessione autenticata; se necessario ripristina
+la sessione dal server. Restituisce una promessa con la risposta JSON e segnala
+eventuali errori di autenticazione o di rete al chiamante.
+
 ## Verifica
 
 `npm run build`, `npm run test:unit` e `npm run test:e2e` verificano l'app.
@@ -39,6 +73,7 @@ indicata, senza modificare i dati esistenti:
 
 ```sh
 LUCIS_TEST_DB_CONFIG=/percorso/assoluto/db2.inc.php node --test tests/backend-auth.test.mjs
+LUCIS_TEST_DB_CONFIG=/percorso/assoluto/db2.inc.php node --test tests/backend-barcode.test.mjs
 ```
 
 L'utente MySQL deve poter creare tabelle temporanee.

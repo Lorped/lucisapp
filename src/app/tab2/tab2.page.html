@@ -1,0 +1,119 @@
+<ion-header>
+  <ion-toolbar color="medium">
+    <ion-title>Analizza</ion-title>
+    <ion-buttons slot="start">
+      <ion-menu-button></ion-menu-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+  <div class="scan-controls">
+    @if (scanning()) {
+    <ion-button color="medium" shape="round" (click)="stopScan()">Ferma scansione</ion-button>
+    } @else {
+    <ion-button color="danger" shape="round" (click)="startScan()" [disabled]="loading()">Nuova scansione</ion-button>
+    }
+  </div>
+  @if (loading()) {
+  <p role="status">Attendere…</p>
+  } @if (error() && !modalOpen()) {
+  <p role="alert">{{ error() }}</p>
+  }
+  <video #video [hidden]="!scanning()" aria-label="Anteprima fotocamera"></video>
+  <canvas #canvas hidden></canvas>
+
+  @for (entry of history(); track $index) {
+  <ion-card>
+    <ion-card-header>
+      <ion-card-title>{{ entry.nomeoggetto }}</ion-card-title>
+      <ion-card-subtitle>{{ entry.data_scansione }}</ion-card-subtitle>
+    </ion-card-header>
+    <ion-card-content>
+      <p class="selectable">{{ entry.descrizione }}</p>
+      @for (option of entry.esito; track $index) {
+      <p><strong>{{ option.motivo }}</strong> {{ option.descrizione }}</p>
+      } @if (entry.enigma_risolto) {
+      <p><strong>Enigma risolto</strong> {{ entry.premio_enigma }}</p>
+      }
+    </ion-card-content>
+  </ion-card>
+  }
+
+  <ion-modal aria-label="Analisi" [isOpen]="modalOpen()" (didDismiss)="modalOpen.set(false)">
+    <ng-template>
+      <ion-header>
+        <ion-toolbar color="medium">
+          <ion-title>Analisi</ion-title>
+          <ion-buttons slot="end">
+            <ion-button class="modal-close" (click)="closeModal()">Indietro</ion-button>
+          </ion-buttons>
+        </ion-toolbar>
+      </ion-header>
+      <ion-content class="ion-padding">
+        @if (error() && modalOpen()) {
+        <p role="alert">{{ error() }}</p>
+        } @if (object(); as item) {
+        <ion-card>
+          <ion-card-header>
+            <ion-card-title>{{ item.nomeoggetto }}</ion-card-title>
+          </ion-card-header>
+          <ion-card-content>
+            <p class="selectable">{{ item.descrizione }}</p>
+            @for (option of item.esito ?? []; track $index) {
+            <p><strong>{{ option.motivo }}</strong> {{ option.descrizione }}</p>
+            }
+          </ion-card-content>
+        </ion-card>
+
+        @if (item.domanda) {
+        <ion-card>
+          <ion-card-header>
+            <ion-card-title>{{ item.domanda }}</ion-card-title>
+          </ion-card-header>
+          <ion-card-content>
+            @if (!answer()) {
+            <div class="answer-controls">
+              <ion-button color="success" (click)="chooseAnswer('SI')">Sì</ion-button>
+              <ion-button color="danger" (click)="chooseAnswer('NO')">No</ion-button>
+            </div>
+            } @else if (answer() === 'SI') {
+            <p>Hai risposto: Sì</p>
+            <p>{{ item.r1 }}</p>
+            } @else {
+            <p>Hai risposto: No</p>
+            <p>{{ item.r2 }}</p>
+            }
+          </ion-card-content>
+        </ion-card>
+        } @if (item.enigma) {
+        <ion-card>
+          <ion-card-header>
+            <ion-card-title>Enigma</ion-card-title>
+          </ion-card-header>
+          <ion-card-content>
+            <p>{{ item.enigma }}</p>
+            <ion-input
+              label="Risposta all’enigma"
+              labelPlacement="stacked"
+              [formControl]="enigmaAnswer"
+              [readonly]="solved() || loading()"
+            ></ion-input>
+            @if (!solved()) {
+            <ion-button (click)="submitEnigma()" [disabled]="loading() || !enigmaAnswer.value.trim()">
+              {{ attempts() ? 'Riprova' : 'Invia' }} [{{ attempts() }}/10]
+            </ion-button>
+            @if (attempts() > 0) {
+            <p role="status">Risposta errata</p>
+            } } @else {
+            <p role="status">Enigma risolto</p>
+            @if (prize()) {
+            <p class="selectable"><strong>Esito:</strong> {{ prize() }}</p>
+            } }
+          </ion-card-content>
+        </ion-card>
+        } }
+      </ion-content>
+    </ng-template>
+  </ion-modal>
+</ion-content>

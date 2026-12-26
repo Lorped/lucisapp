@@ -29,10 +29,10 @@ export class AuthService {
   }
 
   async restoreSession(): Promise<boolean> {
+    this.error.set('');
     try {
       const response = await firstValueFrom(this.http.get<{ user: AuthUser }>(this.url));
       this.user.set(response.user);
-      this.error.set('');
       return true;
     } catch (error) {
       this.user.set(null);

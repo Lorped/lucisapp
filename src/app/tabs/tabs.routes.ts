@@ -14,8 +14,7 @@ export const TABS_ROUTES: Routes = [
       },
       {
         path: 'tab2',
-        loadComponent: () => import('../tab/tab.page').then((m) => m.TabPage),
-        data: { title: 'Analizza' },
+        loadComponent: () => import('../tab2/tab2.page').then((m) => m.Tab2Page),
       },
       {
         path: 'tab3',
