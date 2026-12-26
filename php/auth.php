@@ -63,7 +63,7 @@ if ($method === 'POST') {
 
 try {
     mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
-    $config = getenv('LUCIS_DB_CONFIG') ?: __DIR__ . '/../../lucisgest/php/db2.inc.php';
+    $config = getenv('LUCIS_DB_CONFIG') ?: __DIR__ . '/db2.inc.php';
     if (!is_file($config)) {
         throw new RuntimeException('Configurazione database mancante');
     }

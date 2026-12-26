@@ -2,8 +2,8 @@
 
 ## Avvio locale
 
-L'API PHP è in `php/` e usa la configurazione MySQL del gestionale in
-`../lucisgest/php/db2.inc.php`. È possibile indicare un'altra configurazione
+L'API PHP è in `php/` e usa per impostazione predefinita la configurazione
+MySQL in `php/db2.inc.php`. È possibile indicare un'altra configurazione
 esterna alla directory pubblica tramite la variabile `LUCIS_DB_CONFIG`; il file
 deve inizializzare una connessione mysqli nella variabile `$db`.
 
