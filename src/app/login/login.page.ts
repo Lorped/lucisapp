@@ -1,0 +1,57 @@
+import { Component, inject, signal } from '@angular/core';
+import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Router } from '@angular/router';
+import {
+  IonButton,
+  IonContent,
+  IonHeader,
+  IonInput,
+  IonInputPasswordToggle,
+  IonItem,
+  IonList,
+  IonTitle,
+  IonToolbar,
+} from '@ionic/angular';
+
+import { AuthService } from '../auth.service';
+
+@Component({
+  selector: 'app-login',
+  templateUrl: './login.page.html',
+  styleUrls: ['./login.page.scss'],
+  imports: [
+    ReactiveFormsModule,
+    IonButton,
+    IonContent,
+    IonHeader,
+    IonInput,
+    IonInputPasswordToggle,
+    IonItem,
+    IonList,
+    IonTitle,
+    IonToolbar,
+  ],
+})
+export class LoginPage {
+  protected readonly auth = inject(AuthService);
+  protected readonly loading = signal(false);
+  private readonly router = inject(Router);
+  protected readonly form = new FormGroup({
+    userid: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+    password: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+  });
+
+  protected async login(): Promise<void> {
+    if (this.form.invalid || this.loading()) return;
+    this.loading.set(true);
+    try {
+      const { userid, password } = this.form.getRawValue();
+      if (await this.auth.login(userid, password)) {
+        this.form.controls.password.reset();
+        await this.router.navigateByUrl('/tabs/tab1');
+      }
+    } finally {
+      this.loading.set(false);
+    }
+  }
+}
