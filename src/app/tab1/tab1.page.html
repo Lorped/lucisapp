@@ -7,4 +7,39 @@
   </ion-toolbar>
 </ion-header>
 
-<ion-content [fullscreen]="true"></ion-content>
+<ion-content [fullscreen]="true">
+
+<h3 class="mypad">{{scheda()?.nome_personaggio}}</h3>
+<div style=" border: 1px solid #ff0000;   border-radius: 2px; margin-left:5px; margin-right:5px;" >
+  <ion-grid >
+    <ion-row>
+      @for (campo of campiLista(); track campo.id) {
+      <ion-col size="6" class="campo-lista">
+        {{ campo.nome }}:
+        <span class="valore-lista" [attr.aria-label]="campo.valore === null ? 'Valore non disponibile' : null">
+          {{ campo.valore ?? '—' }}
+        </span>
+      </ion-col>
+      }
+    </ion-row>
+    <ion-row>
+      @for (campo of campiNumerici(); track campo.id) {
+      <ion-col size="4" class="campo-numerico">
+        {{ campo.nome }}:
+        <span class="valore-numerico" [attr.aria-label]="campo.valore === null ? 'Valore non disponibile' : null">
+          {{ campo.valore ?? '—' }}
+        </span>
+      </ion-col>
+      }
+    </ion-row>
+  </ion-grid>
+</div>
+<div style=" border: 1px ;   border-radius: 2px; margin-left:5px; margin-right:5px;" >
+  <ion-row role="group" aria-label="Attributi attivi">
+    @for (campo of attributiAttivi(); track campo.id) {
+    <ion-col size="4" class="campo-attributo">{{ campo.nome }}</ion-col>
+    }
+  </ion-row>
+</div>
+
+</ion-content>

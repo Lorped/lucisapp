@@ -31,6 +31,17 @@ HttpOnly, SameSite Strict e Secure su HTTPS. Le API future devono verificare
 autenticazione e stato dell'evento sul server, indipendentemente dal controllo
 di navigazione nell'app.
 
+### Scheda personaggio
+
+`GET /lucisapp-api/scheda.php` restituisce solo la scheda della sessione
+autenticata, se l'evento è attivo. La risposta contiene `nome_personaggio` e
+`campi`, ordinati come configurati nell'evento. Ogni campo ha `id`, `nome`,
+`tipo` e `valore`: per `A` il valore è booleano (un attributo assente è
+`false`), per `N` è un numero intero e per `L` è l'etichetta selezionata.
+Per `N` e `L`, `null` indica un valore non presente o non disponibile.
+La pagina Tab1 carica i dati a ogni ingresso e li conserva in un signal; non
+sono ancora visualizzati nell'interfaccia.
+
 ### Lettura barcode
 
 `GET /lucisapp-api/barcode.php?id_scheda=1&barcode=123456789012` richiede la
@@ -85,6 +96,7 @@ indicata, senza modificare i dati esistenti:
 ```sh
 LUCIS_TEST_DB_CONFIG=/percorso/assoluto/db2.inc.php node --test tests/backend-auth.test.mjs
 LUCIS_TEST_DB_CONFIG=/percorso/assoluto/db2.inc.php node --test tests/backend-barcode.test.mjs
+LUCIS_TEST_DB_CONFIG=/percorso/assoluto/db2.inc.php node --test tests/backend-scheda.test.mjs
 ```
 
 L'utente MySQL deve poter creare tabelle temporanee.

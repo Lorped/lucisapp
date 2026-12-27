@@ -21,6 +21,9 @@ test('login, navigazione, modalità dark e logout', async ({ page }) => {
       await route.fulfill({ status: 401, json: { error: 'Autenticazione richiesta' } });
     }
   });
+  await page.route('**/lucisapp-api/scheda.php', async (route) => {
+    await route.fulfill({ json: { nome_personaggio: 'Personaggio test', campi: [] } });
+  });
 
   await page.goto('/tabs/tab1');
   await expect(page).toHaveURL(/\/login$/);
@@ -29,8 +32,10 @@ test('login, navigazione, modalità dark e logout', async ({ page }) => {
   await page.getByRole('button', { name: 'Login', exact: true }).click();
   await expect(page.getByRole('alert')).toHaveText('Utente o password errati.');
   await page.getByLabel('Password', { exact: true }).fill('segreto');
+  const sheetRequest = page.waitForRequest('**/lucisapp-api/scheda.php');
   await page.getByRole('button', { name: 'Login', exact: true }).click();
   await expect(page).toHaveURL(/\/tabs\/tab1$/);
+  expect((await sheetRequest).method()).toBe('GET');
   await expect(page.locator('app-tab1 ion-title')).toHaveText('Personaggio');
   await expect.poll(async () =>
     page.locator('ion-menu').evaluate((menu) =>
@@ -61,6 +66,98 @@ test('login, navigazione, modalità dark e logout', async ({ page }) => {
   await expect(page).toHaveURL(/\/login$/);
   await page.goto('/tabs/tab1');
   await expect(page).toHaveURL(/\/login$/);
+});
+
+test('mostra i campi nelle rispettive colonne e solo gli attributi attivi', async ({ page }) => {
+  await page.route('**/lucisapp-api/auth.php', async (route) => {
+    await route.fulfill({ json: { user: { id: '1', userid: 'utente', eventId: 1 } } });
+  });
+  await page.route('**/lucisapp-api/scheda.php', async (route) => {
+    await route.fulfill({
+      json: {
+        nome_personaggio: 'Aria',
+        campi: [
+          { id: 1, nome: 'Clan', tipo: 'L', valore: 'Lupi' },
+          { id: 2, nome: 'Forza', tipo: 'N', valore: 3 },
+          { id: 3, nome: 'Gilda', tipo: 'L', valore: 'Esploratori' },
+          { id: 4, nome: 'Magia', tipo: 'A', valore: true },
+          { id: 5, nome: 'Casata', tipo: 'L', valore: null },
+          { id: 6, nome: 'Destrezza', tipo: 'N', valore: 0 },
+          { id: 7, nome: 'Volontà', tipo: 'N', valore: 5 },
+          { id: 8, nome: 'Saggezza', tipo: 'N', valore: null },
+          { id: 9, nome: 'Coraggio', tipo: 'A', valore: false },
+          { id: 10, nome: 'Furtivo', tipo: 'A', valore: true },
+          { id: 11, nome: 'Saggio', tipo: 'A', valore: true },
+          { id: 12, nome: 'Astuto', tipo: 'A', valore: true },
+          { id: 13, nome: 'Fortunato', tipo: 'A', valore: false },
+        ],
+      },
+    });
+  });
+  await page.goto('/tabs/tab1');
+  const columns = page.locator('app-tab1 ion-grid .campo-lista');
+  await expect(columns).toHaveCount(3);
+  await expect(columns.nth(0)).toContainText('Clan:');
+  await expect(columns.nth(0)).toContainText('Lupi');
+  await expect(columns.nth(1)).toContainText('Gilda:');
+  await expect(columns.nth(1)).toContainText('Esploratori');
+  await expect(columns.nth(2)).toContainText('Casata:');
+  await expect(columns.nth(2).getByLabel('Valore non disponibile')).toHaveText('—');
+  await expect(columns.nth(0)).not.toContainText('Forza');
+  await expect(page.locator('app-tab1 ion-grid')).not.toContainText('Magia');
+  const first = await columns.nth(0).boundingBox();
+  const second = await columns.nth(1).boundingBox();
+  const third = await columns.nth(2).boundingBox();
+  if (!first || !second || !third) throw new Error('Campi della griglia non visibili');
+  expect(second.x).toBeGreaterThan(first.x);
+  expect(second.y).toBe(first.y);
+  expect(third.y).toBeGreaterThan(first.y);
+  const numericColumns = page.locator('app-tab1 ion-grid .campo-numerico');
+  await expect(numericColumns).toHaveCount(4);
+  await expect(numericColumns.nth(0)).toContainText('Forza:');
+  await expect(numericColumns.nth(0).locator('.valore-numerico')).toHaveText('3');
+  await expect(numericColumns.nth(1).locator('.valore-numerico')).toHaveText('0');
+  await expect(numericColumns.nth(2).locator('.valore-numerico')).toHaveText('5');
+  await expect(numericColumns.nth(3).getByLabel('Valore non disponibile')).toHaveText('—');
+  const numericFirst = await numericColumns.nth(0).boundingBox();
+  const numericSecond = await numericColumns.nth(1).boundingBox();
+  const numericThird = await numericColumns.nth(2).boundingBox();
+  const numericFourth = await numericColumns.nth(3).boundingBox();
+  if (!numericFirst || !numericSecond || !numericThird || !numericFourth) {
+    throw new Error('Campi numerici non visibili');
+  }
+  expect(numericSecond.x).toBeGreaterThan(numericFirst.x);
+  expect(numericThird.x).toBeGreaterThan(numericSecond.x);
+  expect(numericSecond.y).toBe(numericFirst.y);
+  expect(numericThird.y).toBe(numericFirst.y);
+  expect(numericFourth.x).toBe(numericFirst.x);
+  expect(numericFourth.y).toBeGreaterThan(numericFirst.y);
+  const attributes = page.getByRole('group', { name: 'Attributi attivi' });
+  const attributeColumns = attributes.locator('.campo-attributo');
+  await expect(attributeColumns).toHaveText(['Magia', 'Furtivo', 'Saggio', 'Astuto']);
+  await expect(attributes).not.toContainText('Coraggio');
+  await expect(attributes).not.toContainText('Fortunato');
+  await expect(attributes).not.toContainText('Forza');
+  const attributeFirst = await attributeColumns.nth(0).boundingBox();
+  const attributeSecond = await attributeColumns.nth(1).boundingBox();
+  const attributeThird = await attributeColumns.nth(2).boundingBox();
+  const attributeFourth = await attributeColumns.nth(3).boundingBox();
+  if (!attributeFirst || !attributeSecond || !attributeThird || !attributeFourth) {
+    throw new Error('Attributi non visibili');
+  }
+  expect(attributeSecond.x).toBeGreaterThan(attributeFirst.x);
+  expect(attributeThird.x).toBeGreaterThan(attributeSecond.x);
+  expect(attributeSecond.y).toBe(attributeFirst.y);
+  expect(attributeThird.y).toBe(attributeFirst.y);
+  expect(attributeFourth.x).toBe(attributeFirst.x);
+  expect(attributeFourth.y).toBeGreaterThan(attributeFirst.y);
+  const value = columns.nth(0).locator('.valore-lista');
+  const numericValue = numericColumns.nth(0).locator('.valore-numerico');
+  await expect(value).toHaveCSS('color', 'rgb(176, 0, 32)');
+  await expect(numericValue).toHaveCSS('color', 'rgb(176, 0, 32)');
+  await page.evaluate(() => document.documentElement.classList.add('ion-palette-dark'));
+  await expect(value).toHaveCSS('color', 'rgb(255, 138, 128)');
+  await expect(numericValue).toHaveCSS('color', 'rgb(255, 138, 128)');
 });
 
 test('segnala evento non attivo ed errore di rete', async ({ page }) => {

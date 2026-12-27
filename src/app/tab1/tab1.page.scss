@@ -1,0 +1,21 @@
+.mypad {
+
+    padding: 0px 1em 0px 1em;
+
+}
+
+.campo-lista,
+.campo-numerico,
+.campo-attributo {
+  overflow-wrap: anywhere;
+}
+
+.valore-lista,
+.valore-numerico {
+  color: #b00020;
+}
+
+:host-context(.ion-palette-dark) .valore-lista,
+:host-context(.ion-palette-dark) .valore-numerico {
+  color: #ff8a80;
+}
