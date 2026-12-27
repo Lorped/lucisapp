@@ -9,8 +9,7 @@ export const TABS_ROUTES: Routes = [
     children: [
       {
         path: 'tab1',
-        loadComponent: () => import('../tab/tab.page').then((m) => m.TabPage),
-        data: { title: 'Personaggio' },
+        loadComponent: () => import('../tab1/tab1.page').then((m) => m.Tab1Page),
       },
       {
         path: 'tab2',
@@ -18,8 +17,7 @@ export const TABS_ROUTES: Routes = [
       },
       {
         path: 'tab3',
-        loadComponent: () => import('../tab/tab.page').then((m) => m.TabPage),
-        data: { title: 'Messaggi' },
+        loadComponent: () => import('../tab3/tab3.page').then((m) => m.Tab3Page),
       },
       { path: '', redirectTo: 'tab1', pathMatch: 'full' },
     ],

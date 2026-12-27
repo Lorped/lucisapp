@@ -31,6 +31,7 @@ test('login, navigazione, modalità dark e logout', async ({ page }) => {
   await page.getByLabel('Password', { exact: true }).fill('segreto');
   await page.getByRole('button', { name: 'Login', exact: true }).click();
   await expect(page).toHaveURL(/\/tabs\/tab1$/);
+  await expect(page.locator('app-tab1 ion-title')).toHaveText('Personaggio');
   await expect.poll(async () =>
     page.locator('ion-menu').evaluate((menu) =>
       (menu as HTMLElement & { isOpen: () => Promise<boolean> }).isOpen()
@@ -40,8 +41,9 @@ test('login, navigazione, modalità dark e logout', async ({ page }) => {
   await expect(page).toHaveURL(/\/tabs\/tab2$/);
   await page.getByRole('tab', { name: 'Messaggi' }).click();
   await expect(page).toHaveURL(/\/tabs\/tab3$/);
+  await expect(page.locator('app-tab3 ion-title')).toHaveText('Messaggi');
   const menuButton = page
-    .locator('app-tab')
+    .locator('app-tab3')
     .filter({ has: page.locator('ion-title', { hasText: 'Messaggi' }) })
     .getByRole('button', { name: 'menu' });
   await menuButton.click();
