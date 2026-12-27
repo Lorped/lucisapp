@@ -11,6 +11,7 @@ import {
   IonList,
   IonTitle,
   IonToolbar,
+  MenuController,
 } from '@ionic/angular';
 
 import { AuthService } from '../auth.service';
@@ -36,6 +37,7 @@ export class LoginPage {
   protected readonly auth = inject(AuthService);
   protected readonly loading = signal(false);
   private readonly router = inject(Router);
+  private readonly menuController = inject(MenuController);
   protected readonly form = new FormGroup({
     userid: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     password: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
@@ -48,6 +50,7 @@ export class LoginPage {
       const { userid, password } = this.form.getRawValue();
       if (await this.auth.login(userid, password)) {
         this.form.controls.password.reset();
+        await this.menuController.close('main-menu');
         await this.router.navigateByUrl('/tabs/tab1');
       }
     } finally {

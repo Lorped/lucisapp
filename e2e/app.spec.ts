@@ -31,6 +31,11 @@ test('login, navigazione, modalità dark e logout', async ({ page }) => {
   await page.getByLabel('Password', { exact: true }).fill('segreto');
   await page.getByRole('button', { name: 'Login', exact: true }).click();
   await expect(page).toHaveURL(/\/tabs\/tab1$/);
+  await expect.poll(async () =>
+    page.locator('ion-menu').evaluate((menu) =>
+      (menu as HTMLElement & { isOpen: () => Promise<boolean> }).isOpen()
+    )
+  ).toBe(false);
   await page.getByRole('tab', { name: 'Analizza' }).click();
   await expect(page).toHaveURL(/\/tabs\/tab2$/);
   await page.getByRole('tab', { name: 'Messaggi' }).click();

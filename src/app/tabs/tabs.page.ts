@@ -18,6 +18,7 @@ import {
   IonTitle,
   IonToggle,
   IonToolbar,
+  MenuController,
 } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { contractOutline, keypadOutline, logOutOutline, logoAppflow, personOutline } from 'ionicons/icons';
@@ -54,6 +55,7 @@ export class TabsPage {
   protected readonly auth = inject(AuthService);
   protected readonly isArbitroOpen = signal(false);
   private readonly router = inject(Router);
+  private readonly menuController = inject(MenuController);
 
   constructor() {
     addIcons({ contractOutline, keypadOutline, logOutOutline, logoAppflow, personOutline });
@@ -64,6 +66,11 @@ export class TabsPage {
   }
 
   protected async logout(): Promise<void> {
+    await this.menuController.close('main-menu');
     if (await this.auth.logout()) await this.router.navigateByUrl('/login');
+  }
+
+  ionViewDidEnter(): void {
+    void this.menuController.close('main-menu');
   }
 }
