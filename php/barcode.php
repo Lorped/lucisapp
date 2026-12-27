@@ -67,6 +67,13 @@ try {
         $statement->bind_param('siss', $sheetId, $object['id_oggetto'], $options, $options);
         $statement->execute();
     }
+    $statement = $db->prepare('SELECT enigma_risolto, premio_enigma FROM scansione
+        WHERE id_scheda = ? AND id_oggetto = ?');
+    $statement->bind_param('si', $sheetId, $object['id_oggetto']);
+    $statement->execute();
+    $scan = $statement->get_result()->fetch_assoc();
+    $out['enigma_risolto'] = $scan ? (bool) $scan['enigma_risolto'] : false;
+    $out['premio_enigma'] = $scan['premio_enigma'] ?? null;
     foreach (['domanda', 'r1', 'r2', 'enigma', 'soluzione', 'premio'] as $field) {
         if ($object[$field] !== null) {
             $out[$field] = $object[$field];

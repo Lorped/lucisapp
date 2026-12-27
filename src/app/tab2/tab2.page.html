@@ -15,6 +15,9 @@
     <ion-button color="danger" shape="round" (click)="startScan()" [disabled]="loading()">Nuova scansione</ion-button>
     }
   </div>
+  <ion-button color="medium" shape="round" (click)="loadObject('985687765562')" [disabled]="loading() || scanning()">
+    Test scansione
+  </ion-button>
   @if (loading()) {
   <p role="status">Attendere…</p>
   } @if (error() && !modalOpen()) {
@@ -92,22 +95,34 @@
             <ion-card-title>Enigma</ion-card-title>
           </ion-card-header>
           <ion-card-content>
+            @if (!solved()) {
             <p>{{ item.enigma }}</p>
+            @if (attemptsError()) {
+            <p role="alert">{{ attemptsError() }}</p>
+            }
             <ion-input
               label="Risposta all’enigma"
               labelPlacement="stacked"
               [formControl]="enigmaAnswer"
-              [readonly]="solved() || loading()"
+              [readonly]="solved() || loading() || !attemptsReady() || blockedUntil() !== null"
             ></ion-input>
-            @if (!solved()) {
+            @if (!attemptsReady()) {
+            <ion-button (click)="refreshAttempts()" [disabled]="loading()">Riprova controllo</ion-button>
+            } @else if (blockedUntil(); as scadenza) {
+            <p role="status">
+              Tentativi esauriti. Potrai riprovare dopo il {{ scadenza | date: 'dd/MM/yyyy HH:mm:ss' }}.
+            </p>
+            } @else {
             <ion-button (click)="submitEnigma()" [disabled]="loading() || !enigmaAnswer.value.trim()">
               {{ attempts() ? 'Riprova' : 'Invia' }} [{{ attempts() }}/10]
             </ion-button>
             @if (attempts() > 0) {
             <p role="status">Risposta errata</p>
-            } } @else {
+            } } } @else {
             <p role="status">Enigma risolto</p>
-            @if (prize()) {
+            @if (item.soluzione) {
+            <p class="selectable"><strong>Soluzione:</strong> {{ item.soluzione }}</p>
+            } @if (prize()) {
             <p class="selectable"><strong>Esito:</strong> {{ prize() }}</p>
             } }
           </ion-card-content>

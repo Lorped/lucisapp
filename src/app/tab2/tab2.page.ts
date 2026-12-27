@@ -1,3 +1,4 @@
+import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal, viewChild } from '@angular/core';
 import type { ElementRef, OnDestroy } from '@angular/core';
@@ -20,14 +21,23 @@ import {
 } from '@ionic/angular';
 import jsQR from 'jsqr';
 
+import { AuthService } from '../auth.service';
 import { BarcodeService } from '../barcode.service';
 import type { BarcodeResponse, ScanHistoryEntry } from '../barcode.service';
+
+import { ENIGMA_ATTEMPTS_STORAGE_KEY, EnigmaAttemptsService } from './enigma-attempts.service';
+import type { EnigmaAttemptState } from './enigma-attempts.service';
 
 @Component({
   selector: 'app-tab2',
   templateUrl: './tab2.page.html',
   styleUrls: ['./tab2.page.scss'],
+  host: {
+    '(window:storage)': 'onStorageChange($event)',
+    '(document:visibilitychange)': 'onVisibilityChange()',
+  },
   imports: [
+    DatePipe,
     ReactiveFormsModule,
     IonButton,
     IonButtons,
@@ -47,6 +57,8 @@ import type { BarcodeResponse, ScanHistoryEntry } from '../barcode.service';
 })
 export class Tab2Page implements OnDestroy {
   private readonly barcodeService = inject(BarcodeService);
+  private readonly auth = inject(AuthService);
+  private readonly enigmaAttempts = inject(EnigmaAttemptsService);
   private readonly video = viewChild<ElementRef<HTMLVideoElement>>('video');
   private readonly canvas = viewChild<ElementRef<HTMLCanvasElement>>('canvas');
   private stream?: MediaStream;
@@ -55,6 +67,9 @@ export class Tab2Page implements OnDestroy {
   private generation = 0;
   private historyRequest = 0;
   private currentBarcode = '';
+  private currentSheetId = '';
+  private attemptsTimer?: ReturnType<typeof setTimeout>;
+  private pendingAttemptUpdate?: { sheetId: string; barcode: string; correct: boolean; prize: string | null };
 
   protected readonly scanning = signal(false);
   protected readonly loading = signal(false);
@@ -64,11 +79,19 @@ export class Tab2Page implements OnDestroy {
   protected readonly modalOpen = signal(false);
   protected readonly answer = signal<'SI' | 'NO' | null>(null);
   protected readonly attempts = signal(0);
+  protected readonly blockedUntil = signal<number | null>(null);
+  protected readonly attemptsReady = signal(false);
+  protected readonly attemptsError = signal('');
   protected readonly solved = signal(false);
   protected readonly prize = signal<string | null>(null);
   protected readonly enigmaAnswer = new FormControl('', { nonNullable: true, validators: [Validators.required] });
 
   ionViewWillEnter(): void {
+    try {
+      this.enigmaAttempts.cleanup();
+    } catch (error) {
+      this.error.set(this.errorMessage(error));
+    }
     void this.loadHistory();
   }
 
@@ -79,6 +102,10 @@ export class Tab2Page implements OnDestroy {
     this.loading.set(false);
     this.modalOpen.set(false);
     this.object.set(null);
+    this.currentSheetId = '';
+    this.currentBarcode = '';
+    clearTimeout(this.attemptsTimer);
+    this.attemptsReady.set(false);
     this.history.set([]);
     this.error.set('');
   }
@@ -196,21 +223,33 @@ export class Tab2Page implements OnDestroy {
     void this.loadObject(barcode);
   }
 
-  private async loadObject(barcode: string): Promise<void> {
+  protected async loadObject(barcode: string): Promise<void> {
     const generation = this.generation;
+    const requestedSheetId = this.auth.user()?.id;
     this.loading.set(true);
     this.error.set('');
     try {
       const object = await this.barcodeService.scan(barcode);
       if (generation !== this.generation) return;
+      const sheetId = this.auth.user()?.id;
+      if (!sheetId || (requestedSheetId && requestedSheetId !== sheetId)) {
+        this.error.set('Sessione scaduta. Effettua nuovamente il login.');
+        return;
+      }
       this.currentBarcode = barcode;
+      this.currentSheetId = sheetId;
       this.object.set(object);
       this.answer.set(null);
       this.attempts.set(0);
-      this.solved.set(false);
-      this.prize.set(null);
+      this.blockedUntil.set(null);
+      this.attemptsReady.set(false);
+      this.attemptsError.set('');
+      clearTimeout(this.attemptsTimer);
+      this.solved.set(object.enigma_risolto === true);
+      this.prize.set(object.enigma_risolto ? (object.premio_enigma ?? null) : null);
       this.enigmaAnswer.reset();
       this.modalOpen.set(true);
+      if (object.enigma && !this.solved()) this.refreshAttempts();
       void this.loadHistory();
     } catch (error) {
       if (generation === this.generation) this.error.set(this.errorMessage(error));
@@ -234,26 +273,43 @@ export class Tab2Page implements OnDestroy {
   }
 
   protected async submitEnigma(): Promise<void> {
-    if (this.loading() || this.solved() || !this.enigmaAnswer.value.trim()) return;
+    if (this.loading() || this.solved() || !this.enigmaAnswer.value.trim() || !this.refreshAttempts()) return;
+    if (this.solved() || this.blockedUntil() !== null) return;
     const generation = this.generation;
+    const sheetId = this.currentSheetId;
+    const barcode = this.currentBarcode;
+    const answer = this.enigmaAnswer.value;
     this.loading.set(true);
     this.error.set('');
     try {
-      const result = await this.barcodeService.solveEnigma(this.currentBarcode, this.enigmaAnswer.value);
-      if (generation !== this.generation) return;
+      const result = await this.barcodeService.solveEnigma(barcode, answer);
+      this.pendingAttemptUpdate = { sheetId, barcode, correct: result.corretta, prize: result.premio ?? null };
+      try {
+        this.flushPendingAttemptUpdate();
+      } catch (error) {
+        if (generation === this.generation && this.auth.user()?.id === sheetId) {
+          this.attemptsReady.set(false);
+          this.attemptsError.set(this.errorMessage(error));
+        } else {
+          console.error('Impossibile aggiornare i tentativi dell’enigma', error);
+        }
+        return;
+      }
+      if (generation !== this.generation || this.auth.user()?.id !== sheetId) return;
       if (result.corretta) {
+        this.applyAttemptState({ attempts: 0, blockedUntil: null, nextUpdate: null });
         this.solved.set(true);
         this.prize.set(result.premio ?? null);
         void this.loadHistory();
       } else {
-        this.attempts.update((value) => value + 1);
-        if (this.attempts() >= 10) {
-          this.modalOpen.set(false);
-          this.error.set('Tentativi esauriti per questo enigma.');
-        }
+        this.refreshAttempts();
       }
     } catch (error) {
-      if (generation === this.generation) this.error.set(this.errorMessage(error));
+      if (generation === this.generation && this.auth.user()?.id === sheetId) {
+        this.error.set(this.errorMessage(error));
+      } else {
+        console.error('Impossibile inviare la risposta all’enigma', error);
+      }
     } finally {
       if (generation === this.generation) this.loading.set(false);
     }
@@ -262,6 +318,60 @@ export class Tab2Page implements OnDestroy {
   protected closeModal(): void {
     this.modalOpen.set(false);
     this.error.set('');
+  }
+
+  protected refreshAttempts(): boolean {
+    const sheetId = this.currentSheetId;
+    if (!sheetId || this.auth.user()?.id !== sheetId) {
+      this.attemptsReady.set(false);
+      this.attemptsError.set('Sessione scaduta. Effettua nuovamente il login.');
+      return false;
+    }
+    try {
+      const recovered = this.flushPendingAttemptUpdate();
+      this.applyAttemptState(this.enigmaAttempts.read(sheetId, this.currentBarcode));
+      this.attemptsError.set('');
+      if (recovered?.correct && recovered.sheetId === sheetId && recovered.barcode === this.currentBarcode) {
+        this.solved.set(true);
+        this.prize.set(recovered.prize);
+        void this.loadHistory();
+      }
+      return true;
+    } catch (error) {
+      clearTimeout(this.attemptsTimer);
+      this.attemptsReady.set(false);
+      this.attemptsError.set(this.errorMessage(error));
+      return false;
+    }
+  }
+
+  private flushPendingAttemptUpdate(): typeof this.pendingAttemptUpdate {
+    const pending = this.pendingAttemptUpdate;
+    if (!pending) return undefined;
+    if (pending.correct) this.enigmaAttempts.clear(pending.sheetId, pending.barcode);
+    else this.enigmaAttempts.recordFailure(pending.sheetId, pending.barcode);
+    this.pendingAttemptUpdate = undefined;
+    return pending;
+  }
+
+  protected onStorageChange(event: StorageEvent): void {
+    if (this.object()?.enigma && !this.solved() && (event.key === ENIGMA_ATTEMPTS_STORAGE_KEY || event.key === null)) {
+      this.refreshAttempts();
+    }
+  }
+
+  protected onVisibilityChange(): void {
+    if (!document.hidden && this.object()?.enigma && !this.solved()) this.refreshAttempts();
+  }
+
+  private applyAttemptState(state: EnigmaAttemptState): void {
+    clearTimeout(this.attemptsTimer);
+    this.attempts.set(state.attempts);
+    this.blockedUntil.set(state.blockedUntil);
+    this.attemptsReady.set(true);
+    if (state.nextUpdate !== null) {
+      this.attemptsTimer = setTimeout(() => this.refreshAttempts(), Math.max(0, state.nextUpdate - Date.now()));
+    }
   }
 
   private errorMessage(error: unknown): string {

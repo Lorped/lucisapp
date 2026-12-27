@@ -19,6 +19,8 @@ export interface BarcodeResponse {
   enigma?: string;
   soluzione?: string;
   premio?: string;
+  enigma_risolto?: boolean;
+  premio_enigma?: string | null;
 }
 
 export interface ScanHistoryEntry {

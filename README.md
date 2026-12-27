@@ -40,8 +40,9 @@ contiene `nomeoggetto`, `descrizione` e, per gli oggetti riconosciuti,
 `esito`: una lista di coppie `motivo` (nome del campo o della lista) e
 `descrizione` (testo dell'opzione) per le condizioni soddisfatte. I campi
 `domanda`, `r1`, `r2`, `enigma`, `soluzione` e `premio` sono inclusi quando
-valorizzati. Per barcode sconosciuti o oggetti di altri eventi, `nomeoggetto`
-è `Errore` e `descrizione` spiega il problema.
+valorizzati. `enigma_risolto` e `premio_enigma` riportano lo stato e l'esito
+dell'enigma per la scheda autenticata. Per barcode sconosciuti o oggetti di
+altri eventi, `nomeoggetto` è `Errore` e `descrizione` spiega il problema.
 
 Per abilitare la scheda Analizza, eseguire una sola volta sul database LUCIS lo
 script [`migrations/20261226_storico_scansioni.sql`](migrations/20261226_storico_scansioni.sql)
@@ -57,13 +58,23 @@ precedente è di sola lettura. Lo storico è disponibile con
 con `barcode` e `risposta` verifica la soluzione sul server e registra il
 premio nello storico. Lo storico mantiene una voce per scheda e oggetto:
 la nuova scansione aggiorna le opzioni, conservando la prima data e l'eventuale
-enigma risolto. Dopo dieci risposte errate la finestra si chiude; una nuova
-scansione riavvia i tentativi, come in ICU. Non vengono inviati messaggi al master.
+enigma risolto. Alla successiva scansione di un enigma risolto vengono mostrati
+la soluzione e l'esito, senza richiedere nuovamente la risposta.
+I tentativi errati sono conservati nel dispositivo per scheda
+e barcode; quelli più vecchi di un'ora vengono eliminati. Dopo dieci errori
+si blocca l'invio delle risposte per un'ora, anche dopo una nuova scansione
+o il riavvio dell'app. Il blocco è solo locale: non protegge da modifiche allo
+storage o dall'uso di un altro dispositivo. Non vengono inviati messaggi al master.
 
 Il servizio Angular `BarcodeService.scan(barcode)` accetta il barcode numerico
 come stringa e usa la scheda della sessione autenticata; se necessario ripristina
 la sessione dal server. Restituisce una promessa con la risposta JSON e segnala
 eventuali errori di autenticazione o di rete al chiamante.
+
+Il pulsante temporaneo **Test scansione** usa il barcode `985687765562` con lo
+stesso flusso della scansione normale: apre il modal e registra l'oggetto
+riconosciuto nello storico. Per rimuoverlo basta eliminare il pulsante dalla
+pagina `tab2` e il relativo test.
 
 ## Verifica
 

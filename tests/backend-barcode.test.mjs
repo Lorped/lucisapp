@@ -66,7 +66,13 @@ test('barcode: autenticazione, evento e condizioni della scheda', async (t) => {
   });
   assert.deepEqual(await barcode('id_scheda=1&barcode=789', cookie), {
     status: 200,
-    json: { nomeoggetto: 'Semplice', descrizione: 'Nessuna opzione', esito: [] },
+    json: {
+      nomeoggetto: 'Semplice',
+      descrizione: 'Nessuna opzione',
+      esito: [],
+      enigma_risolto: false,
+      premio_enigma: null,
+    },
   });
   assert.deepEqual(await barcode('id_scheda=1&barcode=000123', cookie), {
     status: 200,
@@ -78,6 +84,8 @@ test('barcode: autenticazione, evento e condizioni della scheda', async (t) => {
         { motivo: 'Magia', descrizione: 'Attributo presente' },
         { motivo: 'Clan', descrizione: 'Lista corrispondente' },
       ],
+      enigma_risolto: true,
+      premio_enigma: 'Premio',
       domanda: 'Domanda?',
       r1: 'Sì',
       r2: 'No',
@@ -92,13 +100,19 @@ test('barcode: autenticazione, evento e condizioni della scheda', async (t) => {
     body: JSON.stringify({ id_scheda: '1', barcode: '000123' }),
   });
   assert.equal(savedScan.status, 200, serverOutput);
-  assert.equal((await savedScan.json()).nomeoggetto, 'Baule');
+  const savedObject = await savedScan.json();
+  assert.equal(savedObject.nomeoggetto, 'Baule');
+  assert.equal(savedObject.enigma_risolto, true);
+  assert.equal(savedObject.premio_enigma, 'Premio');
   const newScan = await fetch(`${base}/barcode.php`, {
     method: 'POST',
     headers: { Cookie: cookie, 'Content-Type': 'application/json', 'X-Test-Verify-Scan': '3' },
     body: JSON.stringify({ id_scheda: '1', barcode: '789' }),
   });
   assert.equal(newScan.status, 200, serverOutput);
+  const newObject = await newScan.json();
+  assert.equal(newObject.enigma_risolto, false);
+  assert.equal(newObject.premio_enigma, null);
 
   const historyResponse = await fetch(`${base}/scansioni.php`, { headers: { Cookie: cookie } });
   assert.equal(historyResponse.status, 200, serverOutput);
@@ -134,6 +148,8 @@ test('barcode: autenticazione, evento e condizioni della scheda', async (t) => {
   assert.equal(solvedForSecondSheet.status, 200, serverOutput);
   const second = await barcode('id_scheda=2&barcode=000123', secondCookie);
   assert.equal(second.status, 200, serverOutput);
+  assert.equal(second.json.enigma_risolto, false);
+  assert.equal(second.json.premio_enigma, null);
   assert.deepEqual(second.json.esito, [
     { motivo: 'Forza', descrizione: 'Soglia raggiunta' },
     { motivo: 'Forza', descrizione: 'Soglia non raggiunta' },
