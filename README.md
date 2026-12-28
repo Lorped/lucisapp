@@ -57,6 +57,8 @@ altri eventi, `nomeoggetto` è `Errore` e `descrizione` spiega il problema.
 
 Per abilitare la scheda Analizza, eseguire una sola volta sul database LUCIS lo
 script [`migrations/20261226_storico_scansioni.sql`](migrations/20261226_storico_scansioni.sql)
+e, dopo aver creato le tabelle dei gruppi oggetti,
+[`migrations/20261228_completamento_gruppi.sql`](migrations/20261228_completamento_gruppi.sql)
 con un utente autorizzato a creare tabelle e chiavi esterne. PHP deve avere
 l'estensione `mbstring`. Lo script non viene eseguito automaticamente.
 
@@ -71,6 +73,11 @@ premio nello storico. Lo storico mantiene una voce per scheda e oggetto:
 la nuova scansione aggiorna le opzioni, conservando la prima data e l'eventuale
 enigma risolto. Alla successiva scansione di un enigma risolto vengono mostrati
 la soluzione e l'esito, senza richiedere nuovamente la risposta.
+Quando una scheda ha scansionato tutti gli oggetti di un gruppo, l'ultima
+scansione mostra il testo di completamento con il nome del gruppo come motivo.
+Il risultato viene registrato nello storico e non viene riproposto nelle
+scansioni successive. La registrazione conserva il testo anche se il gruppo
+viene cancellato; eliminare l'oggetto della scansione elimina il relativo storico.
 I tentativi errati sono conservati nel dispositivo per scheda
 e barcode; quelli più vecchi di un'ora vengono eliminati. Dopo dieci errori
 si blocca l'invio delle risposte per un'ora, anche dopo una nuova scansione

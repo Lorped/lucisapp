@@ -36,6 +36,57 @@ const qr = [
   '0000000000000000000000000',
 ];
 
+test('il completamento del gruppo appare una sola volta nella scansione e rimane nello storico', async ({ page }) => {
+  await page.route('**/lucisapp-api/auth.php*', async (route) =>
+    route.fulfill({ json: { user: { id: '1', userid: 'utente', eventId: 1 } } }),
+  );
+  const completion = { motivo: 'Il tesoro', descrizione: 'Il tesoro è completo' };
+  let scans = 0;
+  await page.route('**/lucisapp-api/barcode.php', async (route) => {
+    scans++;
+    await route.fulfill({
+      json: {
+        nomeoggetto: 'Ultimo frammento',
+        descrizione: 'Un frammento',
+        esito: scans === 1 ? [completion] : [],
+      },
+    });
+  });
+  await page.route('**/lucisapp-api/scansioni.php', async (route) =>
+    route.fulfill({
+      json: {
+        scansioni:
+          scans === 0
+            ? []
+            : [
+                {
+                  nomeoggetto: 'Ultimo frammento',
+                  descrizione: 'Un frammento',
+                  data_scansione: '2026-12-28 12:00:00',
+                  esito: [completion],
+                  enigma_risolto: false,
+                  premio_enigma: null,
+                },
+              ],
+      },
+    }),
+  );
+
+  await page.goto('/tabs/tab2');
+  await page.getByRole('button', { name: 'Test scansione' }).click();
+  const modal = page.locator('ion-modal');
+  await expect(modal.getByText('Il tesoro è completo')).toBeVisible();
+  await modal.getByRole('button', { name: 'Indietro' }).click();
+  const history = page.locator('app-tab2 ion-content > ion-card');
+  await expect(history).toContainText('Il tesoro');
+  await expect(history).toContainText('Il tesoro è completo');
+  await page.getByRole('button', { name: 'Test scansione' }).click();
+  await expect(modal.getByText('Un frammento')).toBeVisible();
+  await expect(modal.getByText('Il tesoro è completo')).toHaveCount(0);
+  await modal.getByRole('button', { name: 'Indietro' }).click();
+  await expect(history).toContainText('Il tesoro è completo');
+});
+
 test('test scansione apre il modal e consente di risolvere un enigma', async ({ page }) => {
   const barcode = '985687765562';
   await page.route('**/lucisapp-api/auth.php*', async (route) =>

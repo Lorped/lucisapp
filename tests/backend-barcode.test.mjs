@@ -155,6 +155,46 @@ test('barcode: autenticazione, evento e condizioni della scheda', async (t) => {
     { motivo: 'Forza', descrizione: 'Soglia non raggiunta' },
     { motivo: 'Assente', descrizione: 'Attributo assente' },
   ]);
+
+  async function groupScan(barcodeValue, scenario, expectedObject, session = cookie) {
+    const response = await fetch(`${base}/barcode.php`, {
+      method: 'POST',
+      headers: {
+        Cookie: session,
+        'Content-Type': 'application/json',
+        'X-Test-Group': scenario,
+        'X-Test-Verify-Group': expectedObject,
+      },
+      body: JSON.stringify({ id_scheda: session === cookie ? '1' : '2', barcode: barcodeValue }),
+    });
+    assert.equal(response.status, 200, serverOutput);
+    return response.json();
+  }
+  const completed = { motivo: 'Il tesoro', descrizione: 'Il tesoro è completo' };
+  assert.deepEqual((await groupScan('789', 'first', 'none')).esito, []);
+  assert.deepEqual((await groupScan('790', 'one-3', 'none')).esito, []);
+  assert.deepEqual((await groupScan('789', 'one-4', 'none')).esito, []);
+  assert.deepEqual((await groupScan('791', 'two-34', '5')).esito, [completed]);
+  assert.deepEqual((await groupScan('790', 'two-35', '4')).esito, [completed]);
+  assert.deepEqual((await groupScan('791', 'completed', '5')).esito, []);
+  assert.deepEqual((await groupScan('790', 'completed', '5')).esito, []);
+  assert.deepEqual((await groupScan('791', 'other-sheet', 'none')).esito, []);
+  assert.deepEqual((await groupScan('791', 'other-sheet', 'none', secondCookie)).esito, [completed]);
+  const readonlyScan = await barcode('id_scheda=1&barcode=791', cookie, { 'X-Test-Group': 'two-34' });
+  assert.deepEqual(readonlyScan.json.esito, []);
+  for (const scenario of ['history', 'history-deleted']) {
+    const groupHistoryResponse = await fetch(`${base}/scansioni.php`, {
+      headers: { Cookie: cookie, 'X-Test-Group': scenario },
+    });
+    assert.equal(groupHistoryResponse.status, 200, serverOutput);
+    const groupHistory = (await groupHistoryResponse.json()).scansioni;
+    assert.deepEqual(groupHistory.find((entry) => entry.nomeoggetto === 'Frammento tre').esito, [completed]);
+    assert.deepEqual(groupHistory.find((entry) => entry.nomeoggetto === 'Semplice').esito, []);
+  }
+  for (const expected of ['none', '4', '5']) {
+    assert.match(serverOutput, new RegExp(`TEST_GROUP_${expected}_OK`));
+  }
+  assert.doesNotMatch(serverOutput, /TEST_GROUP_.*_FAIL/);
   assert.deepEqual(await barcode('id_scheda=1&barcode=000123', cookie, { 'X-Test-Onhold': '1' }), {
     status: 403,
     json: { error: 'Evento non attivo', code: 'EVENTO_ONHOLD' },

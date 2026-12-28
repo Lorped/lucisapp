@@ -23,7 +23,7 @@ try {
     $db = connectDatabase();
     $sheet = activeSheet($db, $sheetId);
     if ($method === 'GET') {
-        $statement = $db->prepare('SELECT o.nomeoggetto, o.descrizione, s.data_scansione, s.esito,
+        $statement = $db->prepare('SELECT o.id_oggetto, o.nomeoggetto, o.descrizione, s.data_scansione, s.esito,
             s.enigma_risolto, s.premio_enigma
             FROM scansione s JOIN oggetto o ON o.id_oggetto = s.id_oggetto
             WHERE s.id_scheda = ? AND o.id_evento = ?
@@ -31,7 +31,9 @@ try {
         $statement->bind_param('ss', $sheetId, $sheet['id_evento']);
         $statement->execute();
         $history = [];
+        $historyIndexes = [];
         foreach ($statement->get_result() as $row) {
+            $historyIndexes[(int) $row['id_oggetto']] = count($history);
             $history[] = [
                 'nomeoggetto' => $row['nomeoggetto'],
                 'descrizione' => $row['descrizione'],
@@ -40,6 +42,20 @@ try {
                 'enigma_risolto' => (bool) $row['enigma_risolto'],
                 'premio_enigma' => $row['premio_enigma'],
             ];
+        }
+        $statement = $db->prepare('SELECT c.id_oggetto, c.nomegruppo, c.completamento
+            FROM completamento_gruppo c JOIN oggetto o ON o.id_oggetto = c.id_oggetto
+            WHERE c.id_scheda = ? AND o.id_evento = ? ORDER BY c.id_completamento');
+        $statement->bind_param('ss', $sheetId, $sheet['id_evento']);
+        $statement->execute();
+        foreach ($statement->get_result() as $completion) {
+            $index = $historyIndexes[(int) $completion['id_oggetto']] ?? null;
+            if ($index !== null) {
+                $history[$index]['esito'][] = [
+                    'motivo' => $completion['nomegruppo'],
+                    'descrizione' => $completion['completamento'],
+                ];
+            }
         }
         respond(200, ['scansioni' => $history]);
     }
