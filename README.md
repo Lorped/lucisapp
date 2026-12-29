@@ -110,6 +110,25 @@ stesso flusso della scansione normale: apre il modal e registra l'oggetto
 riconosciuto nello storico. Per rimuoverlo basta eliminare il pulsante dalla
 pagina `tab2` e il relativo test.
 
+## Notifiche push
+
+Dopo il login la webapp chiede il permesso, ottiene il token Firebase Cloud
+Messaging (progetto `lucis-d3b3b`) e lo salva in `scheda.push_token` tramite
+`POST /lucisapp-api/push.php`. Eseguire una volta
+[`migrations/20261229_push_token.sql`](migrations/20261229_push_token.sql).
+Ogni scheda conserva un solo token (l'ultimo dispositivo usato) e ogni token
+appartiene a una sola scheda; il logout lo cancella. L'invio delle notifiche
+non è ancora implementato: si può provare dalla console Firebase con il token.
+
+La configurazione Firebase è ripetuta in `src/environments/` e in
+`src/firebase-messaging-sw.js`; anche la versione dell'SDK nel service worker va
+allineata al pacchetto `firebase`. Le push richiedono HTTPS (o localhost) e non
+sono attive nelle app Capacitor native. Su iPhone/iPad occorre iOS 16.4 o
+successivo e aggiungere l'app alla schermata Home.
+
+La chiave privata `*firebase-adminsdk*.json` non serve alla registrazione e
+**non deve stare in una cartella pubblicata** come `php/`.
+
 ## Verifica
 
 `npm run build`, `npm run test:unit` e `npm run test:e2e` verificano l'app.

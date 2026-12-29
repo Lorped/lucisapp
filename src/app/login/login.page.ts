@@ -11,15 +11,23 @@ import {
   IonList,
   IonTitle,
   IonToolbar,
-  MenuController, IonRow, IonCol, IonText } from '@ionic/angular';
+  MenuController,
+  IonRow,
+  IonCol,
+  IonText,
+} from '@ionic/angular';
 
 import { AuthService } from '../auth.service';
+import { PushNotificationService } from '../push-notification.service';
 
 @Component({
   selector: 'app-login',
   templateUrl: './login.page.html',
   styleUrls: ['./login.page.scss'],
-  imports: [IonText, IonCol, IonRow, 
+  imports: [
+    IonText,
+    IonCol,
+    IonRow,
     ReactiveFormsModule,
     IonButton,
     IonContent,
@@ -37,6 +45,7 @@ export class LoginPage {
   protected readonly loading = signal(false);
   private readonly router = inject(Router);
   private readonly menuController = inject(MenuController);
+  private readonly pushNotifications = inject(PushNotificationService);
   protected readonly form = new FormGroup({
     userid: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     password: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
@@ -49,6 +58,8 @@ export class LoginPage {
       const { userid, password } = this.form.getRawValue();
       if (await this.auth.login(userid, password)) {
         this.form.controls.password.reset();
+        // Non attendere: la richiesta di permesso non deve bloccare l'accesso.
+        void this.pushNotifications.setup();
         await this.menuController.close('main-menu');
         await this.router.navigateByUrl('/tabs/tab1');
       }

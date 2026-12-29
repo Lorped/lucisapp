@@ -34,6 +34,22 @@ ini_set('session.use_strict_mode', '1');
 session_start();
 
 if ($action === 'logout') {
+    if (isset($_SESSION['scheda_id']) && is_string($_SESSION['scheda_id'])) {
+        // Un errore del database non deve impedire la chiusura della sessione.
+        try {
+            mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
+            $config = getenv('LUCIS_DB_CONFIG') ?: __DIR__ . '/db2.inc.php';
+            if (!is_file($config)) {
+                throw new RuntimeException('Configurazione database mancante');
+            }
+            require $config;
+            $statement = $db->prepare('UPDATE scheda SET push_token = NULL WHERE id_scheda = ?');
+            $statement->bind_param('s', $_SESSION['scheda_id']);
+            $statement->execute();
+        } catch (mysqli_sql_exception | RuntimeException $error) {
+            error_log('Lucisapp push token removal error: ' . $error->getMessage());
+        }
+    }
     $_SESSION = [];
     $params = session_get_cookie_params();
     setcookie(session_name(), '', [

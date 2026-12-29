@@ -59,7 +59,21 @@ test('autenticazione, evento sospeso e sessione', async (t) => {
   assert.deepEqual(login.json.user, { id: '1', userid: 'attivo', eventId: 1 });
   assert.ok(login.cookie);
   assert.equal((await request('GET', undefined, login.cookie)).status, 200);
+
+  const saveToken = async (token, cookie) => {
+    const response = await fetch(`http://127.0.0.1:${port}/push.php`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: cookie },
+      body: JSON.stringify({ token }),
+    });
+    return response.status;
+  };
+  assert.equal(await saveToken('abc:DEF_123-x', ''), 401);
+  assert.equal(await saveToken("x' OR 1=1", login.cookie), 400);
+  assert.equal(await saveToken('abc:DEF_123-x', login.cookie), 200, serverOutput);
+
   assert.equal((await request('POST', {}, login.cookie, '?action=logout')).status, 200);
+  assert.doesNotMatch(serverOutput, /push token removal error/);
   assert.equal((await request('GET', undefined, login.cookie)).status, 401);
 
   const secondLogin = await request('POST', { userid: 'attivo', password: 'password-test' });
