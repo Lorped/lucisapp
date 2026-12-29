@@ -11,8 +11,7 @@ import {
   IonList,
   IonTitle,
   IonToolbar,
-  MenuController,
-} from '@ionic/angular';
+  MenuController, IonRow, IonCol, IonText } from '@ionic/angular';
 
 import { AuthService } from '../auth.service';
 
@@ -20,7 +19,7 @@ import { AuthService } from '../auth.service';
   selector: 'app-login',
   templateUrl: './login.page.html',
   styleUrls: ['./login.page.scss'],
-  imports: [
+  imports: [IonText, IonCol, IonRow, 
     ReactiveFormsModule,
     IonButton,
     IonContent,

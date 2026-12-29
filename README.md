@@ -23,6 +23,22 @@ un indirizzo HTTPS raggiungibile dal dispositivo e una configurazione
 appropriata per l'origine e i cookie; `127.0.0.1` sul dispositivo non indica
 il computer di sviluppo.
 
+### Aggiornamenti della webapp
+
+La build di produzione abilita il service worker Angular solo nel browser,
+non nelle app native Capacitor. Le risorse dell'app sono scaricate nella cache;
+le API non vengono memorizzate. Il service worker verifica gli aggiornamenti
+alla navigazione e almeno ogni ora mentre l'app rimane aperta. Quando una
+nuova versione è pronta, la pagina viene ricaricata automaticamente: eventuali
+modifiche non salvate possono andare perse. L'aggiornamento richiede una
+connessione e HTTPS (oppure localhost).
+
+Il server deve servire `ngsw.json`, `ngsw-worker.js` e `index.html` con
+`Cache-Control: no-cache`, senza risposte obsolete da proxy o CDN. Pubblicare
+insieme tutti i file della build, inclusi quelli generati dal service worker.
+Gli aggiornamenti delle app native richiedono invece una nuova distribuzione
+Capacitor.
+
 Il login verifica `scheda.userid` e `scheda.password_hash` con
 `password_verify()`. L'userid deve essere univoco fra gli eventi: se il
 database contiene duplicati, l'accesso viene rifiutato. Gli eventi non attivi
