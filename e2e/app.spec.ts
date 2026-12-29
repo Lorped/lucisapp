@@ -82,14 +82,15 @@ test('mostra i campi nelle rispettive colonne e solo gli attributi attivi', asyn
           { id: 3, nome: 'Gilda', tipo: 'L', valore: 'Esploratori' },
           { id: 4, nome: 'Magia', tipo: 'A', valore: true },
           { id: 5, nome: 'Casata', tipo: 'L', valore: null },
-          { id: 6, nome: 'Destrezza', tipo: 'N', valore: 0 },
+          { id: 6, nome: 'Destrezza', tipo: 'O', valore: 0 },
           { id: 7, nome: 'Volontà', tipo: 'N', valore: 5 },
-          { id: 8, nome: 'Saggezza', tipo: 'N', valore: null },
+          { id: 8, nome: 'Saggezza', tipo: 'O', valore: null },
           { id: 9, nome: 'Coraggio', tipo: 'A', valore: false },
           { id: 10, nome: 'Furtivo', tipo: 'A', valore: true },
           { id: 11, nome: 'Saggio', tipo: 'A', valore: true },
           { id: 12, nome: 'Astuto', tipo: 'A', valore: true },
           { id: 13, nome: 'Fortunato', tipo: 'A', valore: false },
+          { id: 14, nome: 'Tempra opzionale', tipo: 'O', valore: 4 },
         ],
       },
     });
@@ -113,25 +114,31 @@ test('mostra i campi nelle rispettive colonne e solo gli attributi attivi', asyn
   expect(second.y).toBe(first.y);
   expect(third.y).toBeGreaterThan(first.y);
   const numericColumns = page.locator('app-tab1 ion-grid .campo-numerico');
-  await expect(numericColumns).toHaveCount(4);
+  await expect(numericColumns).toHaveCount(2);
   await expect(numericColumns.nth(0)).toContainText('Forza:');
   await expect(numericColumns.nth(0).locator('.valore-numerico')).toHaveText('3');
-  await expect(numericColumns.nth(1).locator('.valore-numerico')).toHaveText('0');
-  await expect(numericColumns.nth(2).locator('.valore-numerico')).toHaveText('5');
-  await expect(numericColumns.nth(3).getByLabel('Valore non disponibile')).toHaveText('—');
+  await expect(numericColumns.nth(1)).toContainText('Volontà:');
+  await expect(numericColumns.nth(1).locator('.valore-numerico')).toHaveText('5');
   const numericFirst = await numericColumns.nth(0).boundingBox();
   const numericSecond = await numericColumns.nth(1).boundingBox();
-  const numericThird = await numericColumns.nth(2).boundingBox();
-  const numericFourth = await numericColumns.nth(3).boundingBox();
-  if (!numericFirst || !numericSecond || !numericThird || !numericFourth) {
+  if (!numericFirst || !numericSecond) {
     throw new Error('Campi numerici non visibili');
   }
   expect(numericSecond.x).toBeGreaterThan(numericFirst.x);
-  expect(numericThird.x).toBeGreaterThan(numericSecond.x);
   expect(numericSecond.y).toBe(numericFirst.y);
-  expect(numericThird.y).toBe(numericFirst.y);
-  expect(numericFourth.x).toBe(numericFirst.x);
-  expect(numericFourth.y).toBeGreaterThan(numericFirst.y);
+  const optionalColumns = page.locator('app-tab1 .campo-opzionale');
+  await expect(optionalColumns).toHaveCount(3);
+  await expect(optionalColumns.nth(0)).toContainText('Destrezza:');
+  await expect(optionalColumns.nth(0).locator('.valore-opzionale')).toHaveText('0');
+  await expect(optionalColumns.nth(1).getByLabel('Valore non disponibile')).toHaveText('—');
+  await expect(optionalColumns.nth(2)).toContainText('Tempra opzionale:');
+  const optionalFilter = page.getByLabel('Mostra tutte le caratteristiche opzionali');
+  await expect(optionalFilter).toBeChecked();
+  await optionalFilter.uncheck();
+  await expect(optionalColumns).toHaveCount(1);
+  await expect(optionalColumns.nth(0).locator('.valore-opzionale')).toHaveText('4');
+  await optionalFilter.check();
+  await expect(optionalColumns).toHaveCount(3);
   const attributes = page.getByRole('group', { name: 'Attributi attivi' });
   const attributeColumns = attributes.locator('.campo-attributo');
   await expect(attributeColumns).toHaveText(['Magia', 'Furtivo', 'Saggio', 'Astuto']);

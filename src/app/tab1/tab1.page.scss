@@ -6,16 +6,38 @@
 
 .campo-lista,
 .campo-numerico,
-.campo-attributo {
+.campo-attributo,
+.campo-opzionale {
   overflow-wrap: anywhere;
 }
 
 .valore-lista,
-.valore-numerico {
+.valore-numerico,
+.valore-opzionale {
   color: #b00020;
 }
 
 :host-context(.ion-palette-dark) .valore-lista,
-:host-context(.ion-palette-dark) .valore-numerico {
+:host-context(.ion-palette-dark) .valore-numerico,
+:host-context(.ion-palette-dark) .valore-opzionale {
   color: #ff8a80;
+}
+
+.caratteristiche-opzionali {
+  margin: 0 5px;
+}
+
+.filtro-opzionali {
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+  margin: .5rem 0;
+  font-size: .875rem;
+}
+
+.filtro-opzionali input {
+  width: 1rem;
+  height: 1rem;
+  margin: 0;
+  accent-color: var(--ion-color-primary);
 }

@@ -61,15 +61,19 @@ $db->query("INSERT INTO oggetto VALUES
     (5, 1, '791', 'Frammento tre', 'Terzo frammento', NULL, NULL, NULL, NULL, NULL, NULL)");
 $db->query("INSERT INTO campo_evento VALUES
     (1, 1, 'Forza', 'N'), (2, 1, 'Magia', 'A'), (3, 1, 'Clan', 'L'),
-    (4, 1, 'Assente', 'A'), (5, 2, 'Altro evento', 'A')");
+    (4, 1, 'Assente', 'A'), (5, 2, 'Altro evento', 'A'),
+    (6, 1, 'Coraggio opzionale', 'O'), (7, 1, 'Forza opzionale', 'O')");
 $db->query("INSERT INTO valore_scheda VALUES
     (1, 1, 1, 'N', 3.0000, NULL), (1, 1, 2, 'A', NULL, NULL), (1, 1, 3, 'L', NULL, 7),
-    (2, 1, 1, 'N', 5.0000, NULL), (2, 1, 4, 'A', NULL, NULL), (1, 2, 5, 'A', NULL, NULL)");
+    (2, 1, 1, 'N', 5.0000, NULL), (2, 1, 4, 'A', NULL, NULL), (1, 2, 5, 'A', NULL, NULL),
+    (1, 1, 6, 'O', 0.0000, NULL), (1, 1, 7, 'O', 5.0000, NULL)");
 $db->query("INSERT INTO opzione_oggetto VALUES
     (1, 1, 1, 3, 'Soglia raggiunta'), (2, 1, 1, 4, 'Soglia non raggiunta'),
     (3, 1, 2, 1, 'Attributo presente'), (4, 1, 4, 1, 'Attributo assente'),
     (5, 1, 3, 7, 'Lista corrispondente'), (6, 1, 3, 8, 'Lista diversa'),
-    (7, 1, 5, 1, 'Campo di altro evento')");
+    (7, 1, 5, 1, 'Campo di altro evento'),
+    (8, 1, 6, 0, 'Opzionale a zero'), (9, 1, 6, 1, 'Soglia opzionale non raggiunta'),
+    (10, 1, 7, 4, 'Soglia opzionale raggiunta'), (11, 1, 7, 6, 'Soglia opzionale superiore')");
 $db->query("INSERT INTO scansione (id_scheda, id_oggetto, esito, enigma_risolto, premio_enigma) VALUES
     (1, 1, '[{\"motivo\":\"Forza\",\"descrizione\":\"Soglia raggiunta\"}]', 1, 'Premio'),
     (2, 1, '[]', 0, NULL)");
@@ -127,7 +131,7 @@ if (isset($_SERVER['HTTP_X_TEST_VERIFY_SCAN'])) {
             WHERE id_scheda = 1 AND id_oggetto = $objectId")->fetch_assoc();
         $options = $result ? json_decode($result['esito'], true) : null;
         $ok = is_array($options) && (
-            ($objectId === 1 && count($options) === 3 && (int) $result['enigma_risolto'] === 1
+            ($objectId === 1 && count($options) === 5 && (int) $result['enigma_risolto'] === 1
                 && $result['premio_enigma'] === 'Premio')
             || ($objectId === 3 && $options === [] && (int) $result['enigma_risolto'] === 0)
         );

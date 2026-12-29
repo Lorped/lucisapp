@@ -83,6 +83,8 @@ test('barcode: autenticazione, evento e condizioni della scheda', async (t) => {
         { motivo: 'Forza', descrizione: 'Soglia raggiunta' },
         { motivo: 'Magia', descrizione: 'Attributo presente' },
         { motivo: 'Clan', descrizione: 'Lista corrispondente' },
+        { motivo: 'Coraggio opzionale', descrizione: 'Opzionale a zero' },
+        { motivo: 'Forza opzionale', descrizione: 'Soglia opzionale raggiunta' },
       ],
       enigma_risolto: true,
       premio_enigma: 'Premio',

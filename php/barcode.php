@@ -74,7 +74,7 @@ try {
         JOIN valore_scheda v ON v.id_campo = c.id_campo AND v.id_evento = c.id_evento
             AND v.tipo = c.tipo AND v.id_scheda = ?
         WHERE o.id_oggetto = ? AND (
-            (c.tipo = 'N' AND v.valore_numerico >= o.valore)
+            (c.tipo IN ('N', 'O') AND v.valore_numerico >= o.valore)
             OR c.tipo = 'A'
             OR (c.tipo = 'L' AND v.id_opzione = o.valore)
         )

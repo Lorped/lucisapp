@@ -57,6 +57,8 @@ test('scheda: campi tipizzati e isolamento della sessione e dell’evento', asyn
       { id: 4, nome: 'Clan', tipo: 'L', valore: 'Lupi' },
       { id: 5, nome: 'Destrezza', tipo: 'N', valore: null },
       { id: 6, nome: 'Gilda', tipo: 'L', valore: null },
+      { id: 8, nome: 'Coraggio opzionale', tipo: 'O', valore: 0 },
+      { id: 9, nome: 'Fortuna opzionale', tipo: 'O', valore: null },
     ],
   });
   const secondCookie = await login('due');
@@ -67,6 +69,7 @@ test('scheda: campi tipizzati e isolamento della sessione e dell’evento', asyn
   assert.deepEqual(secondSheet.campi[0], { id: 2, nome: 'Magia', tipo: 'A', valore: false });
   assert.deepEqual(secondSheet.campi[1], { id: 1, nome: 'Forza', tipo: 'N', valore: 5 });
   assert.deepEqual(secondSheet.campi[2], { id: 3, nome: 'Coraggio', tipo: 'A', valore: true });
+  assert.deepEqual(secondSheet.campi[6], { id: 8, nome: 'Coraggio opzionale', tipo: 'O', valore: null });
 
   const emptyCookie = await login('vuoto');
   const empty = await fetch(`${base}/scheda.php`, { headers: { Cookie: emptyCookie } });

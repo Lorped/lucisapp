@@ -31,6 +31,7 @@ try {
         $valore = match ($row['tipo']) {
             'A' => $row['valore_presente'] !== null,
             'N' => $row['valore_numerico'] === null ? null : (int) $row['valore_numerico'],
+            'O' => $row['valore_numerico'] === null ? null : (int) $row['valore_numerico'],
             'L' => $row['etichetta'],
             default => throw new RuntimeException('Tipo campo non valido'),
         };

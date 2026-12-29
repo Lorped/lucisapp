@@ -33,10 +33,12 @@ foreach ([[1, 1, 'Aria', 'uno'], [2, 1, 'Boreas', 'due'], [3, 2, 'Altro', 'altro
 $db->query("INSERT INTO campo_evento VALUES
     (1, 1, 'Forza', 'N', 2), (2, 1, 'Magia', 'A', 1), (3, 1, 'Coraggio', 'A', 3),
     (4, 1, 'Clan', 'L', 4), (5, 1, 'Destrezza', 'N', 5), (6, 1, 'Gilda', 'L', 6),
-    (7, 2, 'Altro evento', 'A', 1)");
+    (7, 2, 'Altro evento', 'A', 1), (8, 1, 'Coraggio opzionale', 'O', 7),
+    (9, 1, 'Fortuna opzionale', 'O', 8)");
 $db->query("INSERT INTO valore_scheda VALUES
     (1, 1, 1, 'N', 0, NULL), (1, 1, 2, 'A', NULL, NULL), (1, 1, 4, 'L', NULL, 7),
-    (2, 1, 1, 'N', 5, NULL), (2, 1, 3, 'A', NULL, NULL), (3, 2, 7, 'A', NULL, NULL)");
+    (2, 1, 1, 'N', 5, NULL), (2, 1, 3, 'A', NULL, NULL), (3, 2, 7, 'A', NULL, NULL),
+    (1, 1, 8, 'O', 0, NULL)");
 $db->query("INSERT INTO opzione_campo VALUES (4, 7, 'Lupi'), (6, 7, 'Altra lista')");
 if (($_SERVER['HTTP_X_TEST_ONHOLD'] ?? '') === '1') {
     $db->query("UPDATE evento SET status = 'onhold' WHERE id_evento = 1");

@@ -41,5 +41,23 @@
     }
   </ion-row>
 </div>
+@if (campiOpzionali().length > 0) {
+<div class="caratteristiche-opzionali">
+  <label class="filtro-opzionali">
+    <input type="checkbox" [checked]="mostraTuttiOpzionali()" (change)="changeMostraTuttiOpzionali($event)">
+    Mostra tutte le caratteristiche opzionali
+  </label>
+  <ion-row role="group" aria-label="Caratteristiche opzionali">
+    @for (campo of caratteristicheOpzionali(); track campo.id) {
+    <ion-col size="4" class="campo-opzionale">
+      {{ campo.nome }}:
+      <span class="valore-opzionale" [attr.aria-label]="campo.valore === null ? 'Valore non disponibile' : null">
+        {{ campo.valore ?? '—' }}
+      </span>
+    </ion-col>
+    }
+  </ion-row>
+</div>
+}
 
 </ion-content>

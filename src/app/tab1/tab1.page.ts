@@ -6,7 +6,7 @@ import { firstValueFrom } from 'rxjs';
 
 type CampoScheda =
   | { id: number; nome: string; tipo: 'A'; valore: boolean }
-  | { id: number; nome: string; tipo: 'N'; valore: number | null }
+  | { id: number; nome: string; tipo: 'N' | 'O'; valore: number | null }
   | { id: number; nome: string; tipo: 'L'; valore: string | null };
 
 interface SchedaPersonaggio {
@@ -27,10 +27,21 @@ export class Tab1Page implements OnDestroy {
   protected readonly scheda = signal<SchedaPersonaggio | null>(null);
   protected readonly campiLista = computed(() => this.scheda()?.campi.filter((campo) => campo.tipo === 'L') ?? []);
   protected readonly campiNumerici = computed(() => this.scheda()?.campi.filter((campo) => campo.tipo === 'N') ?? []);
+  protected readonly mostraTuttiOpzionali = signal(true);
+  protected readonly campiOpzionali = computed(() => this.scheda()?.campi.filter((campo) => campo.tipo === 'O') ?? []);
+  protected readonly caratteristicheOpzionali = computed(() => {
+    const campi = this.campiOpzionali();
+    return this.mostraTuttiOpzionali() ? campi : campi.filter((campo) => campo.valore !== null && campo.valore !== 0);
+  });
   protected readonly attributiAttivi = computed(
     () => this.scheda()?.campi.filter((campo) => campo.tipo === 'A' && campo.valore === true) ?? [],
   );
   protected readonly error = signal('');
+
+  protected changeMostraTuttiOpzionali(event: Event): void {
+    const checkbox = event.target;
+    if (checkbox instanceof HTMLInputElement) this.mostraTuttiOpzionali.set(checkbox.checked);
+  }
 
   ionViewWillEnter(): void {
     const generation = ++this.generation;
