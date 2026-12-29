@@ -64,6 +64,10 @@ export class BarcodeService {
     return firstValueFrom(this.http.get<{ scansioni: ScanHistoryEntry[] }>('/lucisapp-api/scansioni.php'));
   }
 
+  answerQuestion(barcode: string, risposta: 'SI' | 'NO'): Promise<unknown> {
+    return firstValueFrom(this.http.post('/lucisapp-api/risposta.php', { barcode, risposta }));
+  }
+
   solveEnigma(barcode: string, risposta: string): Promise<EnigmaResponse> {
     return firstValueFrom(this.http.post<EnigmaResponse>('/lucisapp-api/scansioni.php', { barcode, risposta }));
   }

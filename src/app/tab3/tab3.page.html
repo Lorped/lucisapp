@@ -7,4 +7,20 @@
   </ion-toolbar>
 </ion-header>
 
-<ion-content [fullscreen]="true"></ion-content>
+<ion-content [fullscreen]="true">
+  @if (error()) {
+  <p class="ion-padding" role="alert">{{ error() }}</p>
+  } @else if (messaggi()?.length === 0) {
+  <p class="ion-padding" role="status">Nessun messaggio.</p>
+  }
+  <ion-list mode="md">
+    @for (msg of messaggi(); track msg.id) {
+    <ion-item mode="md">
+      <ion-label class="ion-text-wrap" mode="md">
+        <p>{{ msg.ora }}</p>
+        <div><b>{{ msg.mittente }}</b>: <span class="selectable">{{ msg.testo }}</span></div>
+      </ion-label>
+    </ion-item>
+    }
+  </ion-list>
+</ion-content>

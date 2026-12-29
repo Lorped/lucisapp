@@ -76,10 +76,26 @@ try {
     if (mb_strtoupper(trim($input['risposta']), 'UTF-8') !== mb_strtoupper(trim($object['soluzione']), 'UTF-8')) {
         respond(200, ['corretta' => false]);
     }
+    $db->begin_transaction();
+    // Il blocco della riga evita un doppio messaggio con richieste contemporanee.
+    $statement = $db->prepare('SELECT enigma_risolto FROM scansione WHERE id_scheda = ? AND id_oggetto = ? FOR UPDATE');
+    $statement->bind_param('si', $sheetId, $object['id_oggetto']);
+    $statement->execute();
+    $scan = $statement->get_result()->fetch_assoc();
+    if ($scan && !$scan['enigma_risolto']) {
+        $statement = $db->prepare("INSERT INTO messaggi (id_scheda, id_evento, nome_personaggio, destinatario, testo)
+            SELECT sc.id_scheda, sc.id_evento, sc.nome_personaggio, 0,
+                CONCAT('Ha risolto l''enigma dell''oggetto ', o.nomeoggetto)
+            FROM scheda sc JOIN oggetto o ON o.id_evento = sc.id_evento
+            WHERE sc.id_scheda = ? AND o.id_oggetto = ?");
+        $statement->bind_param('si', $sheetId, $object['id_oggetto']);
+        $statement->execute();
+    }
     $statement = $db->prepare('UPDATE scansione SET enigma_risolto = 1, premio_enigma = ?
         WHERE id_scheda = ? AND id_oggetto = ?');
     $statement->bind_param('ssi', $object['premio'], $sheetId, $object['id_oggetto']);
     $statement->execute();
+    $db->commit();
     respond(200, ['corretta' => true, 'premio' => $object['premio']]);
 } catch (mysqli_sql_exception | RuntimeException | JsonException $error) {
     error_log('Lucisapp scansioni error: ' . $error->getMessage());

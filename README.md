@@ -98,7 +98,7 @@ I tentativi errati sono conservati nel dispositivo per scheda
 e barcode; quelli più vecchi di un'ora vengono eliminati. Dopo dieci errori
 si blocca l'invio delle risposte per un'ora, anche dopo una nuova scansione
 o il riavvio dell'app. Il blocco è solo locale: non protegge da modifiche allo
-storage o dall'uso di un altro dispositivo. Non vengono inviati messaggi al master.
+storage o dall'uso di un altro dispositivo. Tentativi errati e blocco non inviano messaggi al master.
 
 Il servizio Angular `BarcodeService.scan(barcode)` accetta il barcode numerico
 come stringa e usa la scheda della sessione autenticata; se necessario ripristina
@@ -109,6 +109,44 @@ Il pulsante temporaneo **Test scansione** usa il barcode `985687765562` con lo
 stesso flusso della scansione normale: apre il modal e registra l'oggetto
 riconosciuto nello storico. Per rimuoverlo basta eliminare il pulsante dalla
 pagina `tab2` e il relativo test.
+
+## Messaggi alla Narrazione
+
+`POST /lucisapp-api/user2master.php` con JSON `id_scheda` (stringa) e `testo`
+inserisce un messaggio nella tabella `messaggi`. Richiede la sessione della
+scheda indicata e un evento attivo. `id_evento` e `nome_personaggio` sono letti
+dalla scheda, `destinatario` è `0` (Narrazione) e `ora` è quella del database.
+Il testo, senza spazi iniziali e finali, deve avere da 1 a 2048 caratteri.
+La risposta è `201` con `{"ok": true}`.
+
+Eseguire una volta
+[`migrations/20261230_messaggi_nome_personaggio.sql`](migrations/20261230_messaggi_nome_personaggio.sql),
+che rende testuale la colonna `messaggi.nome_personaggio`, e poi
+[`migrations/20261230_messaggi_narrazione.sql`](migrations/20261230_messaggi_narrazione.sql),
+che consente i messaggi della Narrazione: si inseriscono con `id_scheda` `0` e
+l'`id_evento` a cui appartengono. Per gli altri mittenti la scheda deve esistere
+(controllo sulla colonna generata `id_scheda_mittente`, da non valorizzare).
+
+## Elenco messaggi
+
+`GET /lucisapp-api/messaggi.php` restituisce, dal più recente, i messaggi
+inviati dalla scheda della sessione, quelli con la scheda come `destinatario` e
+quelli con `destinatario` `-1` del suo evento. Ogni messaggio ha `id`, `ora`,
+`mittente` e `testo`; con `id_scheda` `0` il mittente è `Narrazione`. La pagina
+Tab3 li ricarica a ogni ingresso.
+
+## Risposte alle domande
+
+Alla prima risoluzione di un enigma, `scansioni.php` inserisce in `messaggi`,
+con `destinatario` `0`, il testo `Ha risolto l'enigma dell'oggetto {nome}`.
+
+Quando si risponde Sì o No alla domanda di un oggetto, l'app invia
+`POST /lucisapp-api/risposta.php` con `barcode` e `risposta` (`SI` o `NO`).
+Il server, solo per oggetti già scansionati dalla scheda, inserisce in
+`messaggi` con `destinatario` `0` il testo
+`ha risposto SI|NO alla domanda dell'oggetto {nome}`. L'esito della risposta è
+mostrato solo se il messaggio è stato registrato. Scansionando di nuovo
+l'oggetto si può rispondere ancora, generando un nuovo messaggio.
 
 ## Notifiche push
 

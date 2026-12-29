@@ -15,7 +15,7 @@
     <ion-button color="danger" shape="round" (click)="startScan()" [disabled]="loading()">Nuova scansione</ion-button>
     }
   </div>
-  <ion-button color="medium" shape="round" (click)="loadObject('657069988117')" [disabled]="loading() || scanning()">
+  <ion-button color="medium" shape="round" (click)="loadObject('985687765562')" [disabled]="loading() || scanning()">
     Test scansione
   </ion-button>
   @if (loading()) {
@@ -77,8 +77,8 @@
           <ion-card-content>
             @if (!answer()) {
             <div class="answer-controls">
-              <ion-button color="success" (click)="chooseAnswer('SI')">Sì</ion-button>
-              <ion-button color="danger" (click)="chooseAnswer('NO')">No</ion-button>
+              <ion-button color="success" (click)="chooseAnswer('SI')" [disabled]="loading()">Sì</ion-button>
+              <ion-button color="danger" (click)="chooseAnswer('NO')" [disabled]="loading()">No</ion-button>
             </div>
             } @else if (answer() === 'SI') {
             <p>Hai risposto: Sì</p>

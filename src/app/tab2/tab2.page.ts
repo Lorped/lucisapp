@@ -268,8 +268,20 @@ export class Tab2Page implements OnDestroy {
     }
   }
 
-  protected chooseAnswer(answer: 'SI' | 'NO'): void {
-    if (!this.answer()) this.answer.set(answer);
+  // La risposta viene mostrata solo dopo che il messaggio alla Narrazione è stato registrato.
+  protected async chooseAnswer(answer: 'SI' | 'NO'): Promise<void> {
+    if (this.loading() || this.answer()) return;
+    const generation = this.generation;
+    this.loading.set(true);
+    this.error.set('');
+    try {
+      await this.barcodeService.answerQuestion(this.currentBarcode, answer);
+      if (generation === this.generation) this.answer.set(answer);
+    } catch (error) {
+      if (generation === this.generation) this.error.set(this.errorMessage(error));
+    } finally {
+      if (generation === this.generation) this.loading.set(false);
+    }
   }
 
   protected async submitEnigma(): Promise<void> {
