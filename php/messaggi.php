@@ -16,7 +16,8 @@ try {
     $statement = $db->prepare("SELECT id_messaggio, ora, testo,
             IF(id_scheda = 0, 'Narrazione', nome_personaggio) AS mittente
         FROM messaggi
-        WHERE id_scheda = ? OR destinatario = ? OR (destinatario = -1 AND id_evento = ?)
+        WHERE (id_scheda = ? OR destinatario = ? OR destinatario = -1)
+            AND id_evento = ?
         ORDER BY ora DESC, id_messaggio DESC");
     $statement->bind_param('sss', $sheetId, $sheetId, $sheet['id_evento']);
     $statement->execute();

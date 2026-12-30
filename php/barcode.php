@@ -17,8 +17,8 @@ if (!is_array($input)) {
 }
 $sheetId = $input['id_scheda'] ?? null;
 $barcode = $input['barcode'] ?? null;
-if (!is_string($sheetId) || !preg_match('/^[1-9][0-9]{0,19}$/D', $sheetId)
-    || (strlen($sheetId) === 20 && strcmp($sheetId, '18446744073709551615') > 0)
+if (!is_string($sheetId) || !preg_match('/^[1-9][0-9]{0,9}$/D', $sheetId)
+    || (strlen($sheetId) === 10 && strcmp($sheetId, '2147483647') > 0)
     || !is_string($barcode) || $barcode === '' || strlen($barcode) > 25
     || preg_match('/[\x00-\x1f\x7f]/', $barcode)) {
     respond(400, ['error' => 'Scheda o barcode non validi']);
