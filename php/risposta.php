@@ -24,7 +24,7 @@ try {
     // Si può rispondere solo per un oggetto con domanda già scansionato dalla scheda.
     $statement = $db->prepare("INSERT INTO messaggi (id_scheda, id_evento, nome_personaggio, destinatario, testo)
         SELECT sc.id_scheda, sc.id_evento, sc.nome_personaggio, 0,
-            CONCAT('ha risposto ', ?, ' alla domanda dell''oggetto ', o.nomeoggetto)
+            CONCAT('Ha risposto ', ?, ' alla domanda dell''oggetto ', o.nomeoggetto)
         FROM scheda sc
         JOIN scansione s ON s.id_scheda = sc.id_scheda
         JOIN oggetto o ON o.id_oggetto = s.id_oggetto AND o.id_evento = sc.id_evento

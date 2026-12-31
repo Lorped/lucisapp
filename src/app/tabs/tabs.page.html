@@ -14,7 +14,7 @@
       <ion-item>
         <ion-icon name="logo-appflow" size="small" aria-hidden="true"></ion-icon>
         <ion-menu-toggle>
-          <ion-button fill="clear" color="dark" (click)="isArbitroOpen.set(true)">Arbitro in Nero</ion-button>
+          <ion-button fill="clear" color="dark" (click)="openArbitroModal()">Arbitro in Nero</ion-button>
         </ion-menu-toggle>
       </ion-item>
       <ion-item>
@@ -59,8 +59,46 @@
         </ion-toolbar>
       </ion-header>
       <ion-content class="ion-padding">
-        <p>La richiesta di intervento sarà disponibile quando il backend sarà collegato.</p>
-        <ion-button color="danger" shape="round" expand="full" disabled>Invia richiesta</ion-button>
+        <p class="ion-padding-horizontal">
+          Stai per richiamare l'attenzione di un Arbitro in Nero.<ion-text color="danger"
+            >Sei sicuro di voler procedere?</ion-text
+          >
+        </p>
+        <p class="ion-padding-horizontal">
+          L'Arbitro in Nero riceverà un messaggio con il tuo nome e quello del tuo PG, e potrà contattarti in privato
+          per risolvere la questione.
+        </p>
+        <p class="ion-padding-horizontal">Indica dove ti trovi ed eventuali altri dettagli.</p>
+        <form [formGroup]="requestForm" (ngSubmit)="sendRequest()">
+          <ion-item>
+            <ion-input
+              label="Messaggio per la Narrazione"
+              labelPlacement="stacked"
+              formControlName="testo"
+              required
+              maxlength="2048"
+              [disabled]="requestPending()"
+              [attr.aria-invalid]="requestText.invalid && requestText.touched ? 'true' : null"
+              [attr.aria-describedby]="requestText.invalid && requestText.touched ? 'richiesta-error' : null"
+            ></ion-input>
+          </ion-item>
+          @if (requestText.invalid && requestText.touched) {
+          <p id="richiesta-error" role="alert">Inserisci un messaggio (massimo 2048 caratteri).</p>
+          } @if (requestError()) {
+          <p role="alert">{{ requestError() }}</p>
+          } @if (requestSent()) {
+          <p role="status">Richiesta inviata alla Narrazione.</p>
+          }
+          <ion-button
+            color="danger"
+            shape="round"
+            expand="full"
+            type="submit"
+            [disabled]="requestPending() || requestText.invalid"
+          >
+            {{ requestPending() ? 'Invio in corso…' : 'Invia richiesta' }}
+          </ion-button>
+        </form>
       </ion-content>
     </ng-template>
   </ion-modal>

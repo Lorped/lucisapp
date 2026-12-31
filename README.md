@@ -118,6 +118,9 @@ scheda indicata e un evento attivo. `id_evento` e `nome_personaggio` sono letti
 dalla scheda, `destinatario` è `0` (Narrazione) e `ora` è quella del database.
 Il testo, senza spazi iniziali e finali, deve avere da 1 a 2048 caratteri.
 La risposta è `201` con `{"ok": true}`.
+Il modal **Arbitro in Nero** invia il testo obbligatorio usando l'ID della
+scheda autenticata come mittente; il server verifica che corrisponda alla
+sessione e registra il destinatario come Narrazione.
 
 Eseguire una volta
 [`migrations/20261230_messaggi_nome_personaggio.sql`](migrations/20261230_messaggi_nome_personaggio.sql),
@@ -144,7 +147,7 @@ Quando si risponde Sì o No alla domanda di un oggetto, l'app invia
 `POST /lucisapp-api/risposta.php` con `barcode` e `risposta` (`SI` o `NO`).
 Il server, solo per oggetti già scansionati dalla scheda, inserisce in
 `messaggi` con `destinatario` `0` il testo
-`ha risposto SI|NO alla domanda dell'oggetto {nome}`. L'esito della risposta è
+`Ha risposto SI|NO alla domanda dell'oggetto {nome}`. L'esito della risposta è
 mostrato solo se il messaggio è stato registrato. Scansionando di nuovo
 l'oggetto si può rispondere ancora, generando un nuovo messaggio.
 
