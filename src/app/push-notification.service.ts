@@ -5,7 +5,7 @@ import { ToastController } from '@ionic/angular';
 import { initializeApp } from 'firebase/app';
 import { getMessaging, getToken, isSupported, onMessage } from 'firebase/messaging';
 import type { MessagePayload } from 'firebase/messaging';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, Subject } from 'rxjs';
 
 import { firebaseConfig } from '../environments/environment';
 
@@ -13,6 +13,8 @@ import { firebaseConfig } from '../environments/environment';
 export class PushNotificationService {
   private readonly http = inject(HttpClient);
   private readonly toastController = inject(ToastController);
+  private readonly messageReceived = new Subject<void>();
+  readonly message$ = this.messageReceived.asObservable();
   private listening = false;
 
   async setup(): Promise<void> {
@@ -29,7 +31,10 @@ export class PushNotificationService {
 
       const messaging = getMessaging(initializeApp(firebaseConfig));
       if (!this.listening) {
-        onMessage(messaging, (payload) => void this.showMessage(payload));
+        onMessage(messaging, (payload) => {
+          this.messageReceived.next();
+          void this.showMessage(payload);
+        });
         this.listening = true;
       }
 

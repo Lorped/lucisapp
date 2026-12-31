@@ -136,7 +136,8 @@ l'`id_evento` a cui appartengono. Per gli altri mittenti la scheda deve esistere
 inviati dalla scheda della sessione, quelli con la scheda come `destinatario` e
 quelli con `destinatario` `-1` del suo evento. Ogni messaggio ha `id`, `ora`,
 `mittente` e `testo`; con `id_scheda` `0` il mittente è `Narrazione`. La pagina
-Tab3 li ricarica a ogni ingresso.
+Tab3 li ricarica a ogni ingresso, all'arrivo di una notifica push in primo
+piano e quando l'app torna visibile mentre la pagina è aperta.
 
 ## Risposte alle domande
 
