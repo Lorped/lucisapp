@@ -19,6 +19,7 @@ import {
 
 import { AuthService } from '../auth.service';
 import { PushNotificationService } from '../push-notification.service';
+import { ThemeService } from '../theme.service';
 
 @Component({
   selector: 'app-login',
@@ -43,6 +44,7 @@ import { PushNotificationService } from '../push-notification.service';
 export class LoginPage {
   protected readonly auth = inject(AuthService);
   protected readonly loading = signal(false);
+  protected readonly isDarkMode = inject(ThemeService).isDark;
   private readonly router = inject(Router);
   private readonly menuController = inject(MenuController);
   private readonly pushNotifications = inject(PushNotificationService);
@@ -50,7 +52,6 @@ export class LoginPage {
     userid: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     password: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
   });
-
   protected async login(): Promise<void> {
     if (this.form.invalid || this.loading()) return;
     this.loading.set(true);
